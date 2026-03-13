@@ -1,0 +1,104 @@
+# ============================================
+# RPi 5 Quick Reference — All Commands
+# ============================================
+# Keep this handy on your Raspberry Pi!
+# ============================================
+
+
+# ==========================================
+# FIRST TIME SETUP (only once)
+# ==========================================
+
+# 1. Install Git
+sudo apt install -y git
+
+# 2. Enable I2C (for MPU6050)
+sudo raspi-config
+# → Interface Options → I2C → Enable
+# → Reboot if asked
+
+# 3. Clone your project
+cd ~
+git clone https://github.com/AparajithKrishna43/turtlebot-autonomous-nav.git
+
+# 4. Start Docker container (first time — installs dependencies)
+cd ~/turtlebot-autonomous-nav
+bash docker_run.sh
+
+# 5. Inside Docker — install dependencies
+apt-get update
+apt-get install -y libcap-dev python3-pip python3-opencv i2c-tools
+pip3 install smbus2 picamera2
+
+# 6. Build the project
+colcon build --packages-select rpi_sensors
+source install/setup.bash
+
+
+# ==========================================
+# DAILY USE — Start Everything
+# ==========================================
+
+# Start the Docker container
+cd ~/turtlebot-autonomous-nav
+docker start -ai rpi_sensors_container
+
+# Inside Docker — source and launch
+source /opt/ros/humble/setup.bash
+source /ros2_ws/install/setup.bash
+ros2 launch rpi_sensors sensors.launch.py
+
+
+# ==========================================
+# SECOND TERMINAL (for testing)
+# ==========================================
+
+# Open a new terminal on the Pi, then:
+docker exec -it rpi_sensors_container bash
+source /opt/ros/humble/setup.bash
+source /ros2_ws/install/setup.bash
+
+# Test commands:
+ros2 node list                              # Should show /camera_node and /imu_node
+ros2 topic list                             # Should show /imu/data, /camera/image_raw, etc.
+ros2 topic echo /imu/data --once            # View one IMU reading
+ros2 topic hz /imu/data                     # Check IMU publish rate (~100 Hz)
+ros2 topic hz /camera/image_raw             # Check camera rate (~30 Hz)
+
+
+# ==========================================
+# UPDATE CODE FROM GITHUB
+# ==========================================
+
+# On the Pi (outside Docker):
+cd ~/turtlebot-autonomous-nav
+git pull
+
+# Then start Docker and rebuild:
+docker start -ai rpi_sensors_container
+colcon build --packages-select rpi_sensors
+source install/setup.bash
+ros2 launch rpi_sensors sensors.launch.py
+
+
+# ==========================================
+# TROUBLESHOOTING
+# ==========================================
+
+# Container not running?
+docker start -it rpi_sensors_container
+
+# Container doesn't exist?
+cd ~/turtlebot-autonomous-nav
+bash docker_run.sh
+
+# Check if MPU6050 is detected (run OUTSIDE Docker):
+i2cdetect -y 1
+# Should show "68" in the grid
+
+# Check Docker containers:
+docker ps -a
+
+# Stop everything:
+# Press Ctrl+C in the launch terminal, then:
+exit
