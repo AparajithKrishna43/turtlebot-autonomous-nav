@@ -1,30 +1,24 @@
 """
 Motor Controller — L298N Driver
-GPIO Pin Layout (BCM numbering):
-    ENA → GPIO 12 (PWM)  | Motor A speed
-    IN1 → GPIO 20        | Motor A direction
-    IN2 → GPIO 21        | Motor A direction
-    ENB → GPIO 13 (PWM)  | Motor B speed
-    IN3 → GPIO 24        | Motor B direction
-    IN4 → GPIO 25        | Motor B direction
+Reads GPIO pin assignments from config.py.
+Edit config.py to match your wiring — no changes needed here.
 """
 
 import RPi.GPIO as GPIO
 import time
 import logging
+from config import MOTOR
 
 logger = logging.getLogger(__name__)
 
-# ── GPIO Pin Assignments (BCM) ──────────────────────
-ENA = 12   # Left motor PWM
-IN1 = 20   # Left motor direction
-IN2 = 21
-ENB = 13   # Right motor PWM
-IN3 = 24   # Right motor direction
-IN4 = 25
-
-PWM_FREQ = 1000   # Hz
-DEFAULT_SPEED = 60  # Duty cycle 0-100
+ENA = MOTOR["ENA"]
+IN1 = MOTOR["IN1"]
+IN2 = MOTOR["IN2"]
+ENB = MOTOR["ENB"]
+IN3 = MOTOR["IN3"]
+IN4 = MOTOR["IN4"]
+PWM_FREQ     = MOTOR["PWM_FREQ"]
+DEFAULT_SPEED = MOTOR["DEFAULT_SPEED"]
 
 
 class MotorController:
@@ -33,12 +27,10 @@ class MotorController:
         GPIO.setmode(GPIO.BCM)
         GPIO.setwarnings(False)
 
-        # Setup direction pins
         for pin in [IN1, IN2, IN3, IN4]:
             GPIO.setup(pin, GPIO.OUT)
             GPIO.output(pin, GPIO.LOW)
 
-        # Setup PWM enable pins
         GPIO.setup(ENA, GPIO.OUT)
         GPIO.setup(ENB, GPIO.OUT)
         self._pwm_a = GPIO.PWM(ENA, PWM_FREQ)
@@ -46,9 +38,12 @@ class MotorController:
         self._pwm_a.start(0)
         self._pwm_b.start(0)
 
-        logger.info("MotorController initialized.")
+        logger.info(
+            f"MotorController initialized. Pins: "
+            f"ENA={ENA}, IN1={IN1}, IN2={IN2}, "
+            f"ENB={ENB}, IN3={IN3}, IN4={IN4}"
+        )
 
-    # ── Low-level helpers ───────────────────────────
     def _set_left(self, forward: bool, speed: int):
         GPIO.output(IN1, GPIO.HIGH if forward else GPIO.LOW)
         GPIO.output(IN2, GPIO.LOW  if forward else GPIO.HIGH)
@@ -59,7 +54,6 @@ class MotorController:
         GPIO.output(IN4, GPIO.LOW  if forward else GPIO.HIGH)
         self._pwm_b.ChangeDutyCycle(speed)
 
-    # ── Motion commands ─────────────────────────────
     def forward(self, speed: int = None):
         s = speed or self.speed
         self._set_left(True, s)
@@ -73,14 +67,12 @@ class MotorController:
         logger.debug(f"Backward @ {s}%")
 
     def turn_left(self, speed: int = None):
-        """Pivot left: left motor backward, right motor forward."""
         s = speed or self.speed
         self._set_left(False, s)
         self._set_right(True, s)
         logger.debug(f"Turn left @ {s}%")
 
     def turn_right(self, speed: int = None):
-        """Pivot right: left motor forward, right motor backward."""
         s = speed or self.speed
         self._set_left(True, s)
         self._set_right(False, s)
@@ -94,7 +86,6 @@ class MotorController:
         logger.debug("Motors stopped.")
 
     def move_for(self, direction: str, duration_sec: float, speed: int = None):
-        """Move in a direction for a fixed time."""
         actions = {
             'forward':  self.forward,
             'backward': self.backward,
