@@ -21,9 +21,9 @@ sudo raspi-config
 cd ~
 git clone https://github.com/AparajithKrishna43/turtlebot-autonomous-nav.git
 
-# 4. Start Docker container (first time — installs dependencies)
+# 4. Start Docker container (first time — installs dependencies) 
 cd ~/turtlebot-autonomous-nav
-bash docker_run.sh
+bash docker_run.sh    
 
 # 5. Inside Docker — install dependencies
 apt-get update
