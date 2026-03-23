@@ -74,7 +74,7 @@ docker run -it \
         if ! python3 -c 'import smbus2' 2>/dev/null; then
             echo '📥 First run — installing dependencies...'
             apt-get update -qq
-            apt-get install -y -qq python3-pip python3-opencv i2c-tools > /dev/null 2>&1
+            apt-get install -y -qq python3-pip python3-opencv i2c-tools libcap-dev > /dev/null 2>&1
             pip3 install -q smbus2 picamera2
             echo '✅ Dependencies installed.'
             echo ''
